@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Dark Journal</title>
+  <meta name="theme-color" content="#0b0612" />
+  <style>
+    :root{
+      --bg:#07050b; --panel:#10091d; --panel2:#160d28; --text:#f2eaff; --muted:#aa98c9;
+      --accent:#8b5cf6; --accent2:#c084fc; --danger:#fb7185; --ok:#34d399; --line:#2a1747;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#07050b,#12091f);color:var(--text);min-height:100vh}
+    header{position:sticky;top:0;z-index:2;padding:16px 14px 10px;background:rgba(7,5,11,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+    h1{font-size:22px;margin:0 0 10px}
+    nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    button,input,textarea,select{font:inherit}
+    .tab{border:1px solid var(--line);background:#12091f;color:var(--muted);border-radius:14px;padding:10px 6px}
+    .tab.active{background:linear-gradient(135deg,#6d28d9,#9333ea);color:white;border-color:#a855f7}
+    main{padding:14px 14px 90px;max-width:760px;margin:auto}
+    .card{background:rgba(16,9,29,.92);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+    .row{display:flex;gap:8px;align-items:center}
+    .row>*{flex:1}
+    input,textarea,select{width:100%;background:#090512;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:12px;outline:none}
+    textarea{min-height:110px;resize:vertical}
+    .btn{background:linear-gradient(135deg,#7c3aed,#a855f7);border:0;color:white;border-radius:14px;padding:12px 14px;font-weight:650}
+    .btn.secondary{background:#1b102e;color:#e9d5ff;border:1px solid var(--line)}
+    .btn.danger{background:#3a1020;color:#fecdd3;border:1px solid #7f1d1d}
+    .small{font-size:13px;color:var(--muted)}
+    .item{padding:12px;border:1px solid var(--line);border-radius:14px;background:#0c0716;margin:8px 0}
+    .item h3{margin:0 0 6px;font-size:16px}
+    .item p{white-space:pre-wrap;margin:6px 0;color:#ddd6fe}
+    .meta{font-size:12px;color:var(--muted)}
+    .hidden{display:none}
+    .money{font-size:30px;font-weight:800}
+    .good{color:var(--ok)} .bad{color:var(--danger)}
+    .check{width:22px;height:22px;flex:0}
+    footer{position:fixed;bottom:0;left:0;right:0;background:rgba(7,5,11,.92);border-top:1px solid var(--line);padding:10px 14px;color:var(--muted);font-size:12px;text-align:center}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Dark Journal</h1>
+  <nav>
+    <button class="tab active" data-tab="today">Сегодня</button>
+    <button class="tab" data-tab="notes">Журнал</button>
+    <button class="tab" data-tab="tasks">Задачи</button>
+    <button class="tab" data-tab="money">Финансы</button>
+    <button class="tab" data-tab="backup">Бэкап</button>
+  </nav>
+</header>
+
+<main>
+<section id="today">
+  <div class="card">
+    <h2>Быстрый расход</h2>
+    <div class="row">
+      <input id="quickAmount" type="number" placeholder="350" />
+      <select id="quickCat"><option>Еда</option><option>Транспорт</option><option>Здоровье</option><option>Музыка</option><option>Развлечения</option><option>Другое</option></select>
+    </div>
+    <input id="quickComment" placeholder="Например: магазин" style="margin-top:8px" />
+    <button class="btn" onclick="addExpenseQuick()" style="margin-top:8px;width:100%">Добавить расход</button>
+  </div>
+  <div class="card"><h2>Задачи на сегодня</h2><div id="todayTasks"></div></div>
+</section>
+
+<section id="notes" class="hidden">
+  <div class="card">
+    <h2>Новая заметка</h2>
+    <input id="noteTitle" placeholder="Заголовок" />
+    <textarea id="noteText" placeholder="Текст заметки..."></textarea>
+    <button class="btn" onclick="addNote()">Сохранить заметку</button>
+  </div>
+  <div id="notesList"></div>
+</section>
+
+<section id="tasks" class="hidden">
+  <div class="card">
+    <h2>Новая задача</h2>
+    <input id="taskTitle" placeholder="Название задачи" />
+    <select id="taskPeriod" style="margin-top:8px"><option value="day">На день</option><option value="week">На неделю</option></select>
+    <textarea id="taskDesc" placeholder="Расширенное описание..."></textarea>
+    <button class="btn" onclick="addTask()">Добавить задачу</button>
+  </div>
+  <div class="card"><h2>Все задачи</h2><div id="tasksList"></div></div>
+</section>
+
+<section id="money" class="hidden">
+  <div class="card">
+    <h2>Бюджет месяца</h2>
+    <input id="budgetInput" type="number" placeholder="Например: 15000" />
+    <button class="btn" onclick="setBudget()" style="margin-top:8px;width:100%">Сохранить бюджет</button>
+  </div>
+  <div class="card">
+    <div class="small">Осталось</div><div id="leftMoney" class="money">0 ₴</div>
+    <div class="small">Потрачено: <span id="spentMoney">0 ₴</span> / Бюджет: <span id="budgetMoney">0 ₴</span></div>
+  </div>
+  <div class="card">
+    <h2>Добавить расход</h2>
+    <div class="row"><input id="amount" type="number" placeholder="Сумма" /><select id="cat"><option>Еда</option><option>Транспорт</option><option>Здоровье</option><option>Музыка</option><option>Развлечения</option><option>Другое</option></select></div>
+    <input id="comment" placeholder="Комментарий" style="margin-top:8px" />
+    <button class="btn" onclick="addExpense()" style="margin-top:8px;width:100%">Добавить</button>
+  </div>
+  <div class="card"><h2>История расходов</h2><div id="expensesList"></div></div>
+</section>
+
+<section id="backup" class="hidden">
+  <div class="card">
+    <h2>Резервная копия</h2>
+    <p class="small">Экспорт сохраняет все заметки, задачи, расходы и бюджет в один JSON-файл. Его можно хранить на телефоне или в Google Drive.</p>
+    <button class="btn" onclick="exportBackup()" style="width:100%">Экспортировать данные</button>
+  </div>
+
+  <div class="card">
+    <h2>Восстановление</h2>
+    <p class="small">Импорт заменит текущие данные данными из выбранного файла.</p>
+    <input id="importFile" type="file" accept="application/json,.json" />
+    <button class="btn secondary" onclick="importBackup()" style="margin-top:8px;width:100%">Импортировать данные</button>
+  </div>
+
+  <div class="card">
+    <h2>Опасная зона</h2>
+    <p class="small">Эта кнопка полностью удалит локальные данные на этом устройстве.</p>
+    <button class="btn danger" onclick="clearAllData()" style="width:100%">Удалить всё</button>
+  </div>
+</section>
+
+</main>
+<footer>Данные хранятся только в браузере этого телефона</footer>
+
+<script>
+const S={notes:[],tasks:[],expenses:[],budget:0};
+function load(){Object.assign(S,JSON.parse(localStorage.darkJournal||'{}'));render();}
+function save(){localStorage.darkJournal=JSON.stringify(S);render();}
+function date(){return new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(b.dataset.tab).classList.remove('hidden');});
+function addNote(){if(!noteTitle.value.trim()&&!noteText.value.trim())return;S.notes.unshift({id:Date.now(),title:noteTitle.value||'Без названия',text:noteText.value,created:date()});noteTitle.value='';noteText.value='';save();}
+function delNote(id){S.notes=S.notes.filter(x=>x.id!==id);save();}
+function addTask(){if(!taskTitle.value.trim())return;S.tasks.unshift({id:Date.now(),title:taskTitle.value,desc:taskDesc.value,period:taskPeriod.value,done:false,created:date()});taskTitle.value='';taskDesc.value='';save();}
+function toggleTask(id){let t=S.tasks.find(x=>x.id===id);t.done=!t.done;save();}
+function delTask(id){S.tasks=S.tasks.filter(x=>x.id!==id);save();}
+function setBudget(){S.budget=Number(budgetInput.value||0);budgetInput.value='';save();}
+function addExpense(){addExp(Number(amount.value||0),cat.value,comment.value);amount.value='';comment.value='';}
+function addExpenseQuick(){addExp(Number(quickAmount.value||0),quickCat.value,quickComment.value);quickAmount.value='';quickComment.value='';}
+function addExp(amount,cat,comment){if(!amount)return;S.expenses.unshift({id:Date.now(),amount,cat,comment,created:date()});save();}
+function delExp(id){S.expenses=S.expenses.filter(x=>x.id!==id);save();}
+function render(){
+ notesList.innerHTML=S.notes.map(n=>`<div class=item><h3>${esc(n.title)}</h3><div class=meta>${n.created}</div><p>${esc(n.text)}</p><button class="btn danger" onclick="delNote(${n.id})">Удалить</button></div>`).join('')||'<div class=small>Пока нет заметок</div>';
+ const taskHtml=t=>`<div class=item><div class=row><input class=check type=checkbox ${t.done?'checked':''} onchange="toggleTask(${t.id})"><h3 style="${t.done?'text-decoration:line-through;color:#8b7aa8':''}">${esc(t.title)}</h3></div><div class=meta>${t.period==='day'?'День':'Неделя'} · ${t.created}</div><p>${esc(t.desc||'')}</p><button class="btn danger" onclick="delTask(${t.id})">Удалить</button></div>`;
+ tasksList.innerHTML=S.tasks.map(taskHtml).join('')||'<div class=small>Пока нет задач</div>';
+ todayTasks.innerHTML=S.tasks.filter(t=>t.period==='day'&&!t.done).map(taskHtml).join('')||'<div class=small>На сегодня задач нет</div>';
+ const spent=S.expenses.reduce((a,e)=>a+Number(e.amount),0), left=S.budget-spent;
+ spentMoney.textContent=spent+' ₴'; budgetMoney.textContent=S.budget+' ₴'; leftMoney.textContent=left+' ₴'; leftMoney.className='money '+(left>=0?'good':'bad');
+ expensesList.innerHTML=S.expenses.map(e=>`<div class=item><h3>${e.amount} ₴ — ${esc(e.cat)}</h3><div class=meta>${e.created}</div><p>${esc(e.comment||'')}</p><button class="btn danger" onclick="delExp(${e.id})">Удалить</button></div>`).join('')||'<div class=small>Расходов пока нет</div>';
+}
+
+function exportBackup(){
+  const data = JSON.stringify({...S, exportedAt:new Date().toISOString(), app:'Dark Journal'}, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const a = document.createElement('a');
+  const d = new Date().toISOString().slice(0,10);
+  a.href = URL.createObjectURL(blob);
+  a.download = `dark-journal-backup-${d}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+}
+
+function importBackup(){
+  const file = document.getElementById('importFile').files[0];
+  if(!file){ alert('Сначала выбери JSON-файл резервной копии.'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!confirm('Импорт заменит текущие данные. Продолжить?')) return;
+      S.notes = Array.isArray(data.notes) ? data.notes : [];
+      S.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      S.expenses = Array.isArray(data.expenses) ? data.expenses : [];
+      S.budget = Number(data.budget || 0);
+      save();
+      alert('Данные восстановлены.');
+    }catch(e){
+      alert('Не удалось импортировать файл. Проверь, что это JSON-бэкап Dark Journal.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function clearAllData(){
+  if(confirm('Точно удалить все заметки, задачи и финансы на этом устройстве?')){
+    localStorage.removeItem('darkJournal');
+    S.notes=[]; S.tasks=[]; S.expenses=[]; S.budget=0;
+    render();
+    alert('Данные удалены.');
+  }
+}
+
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+load();
+</script>
+</body>
+</html>
